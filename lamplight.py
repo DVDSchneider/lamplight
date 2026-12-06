@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Local scripture reader. Serves data/bible.db on http://127.0.0.1:8737 .
+"""Lamplight: a local Bible reader. Serves data/bible.db on http://127.0.0.1:8737 .
 
-  python3 scripture.py           start the server and open the reader window
-  python3 scripture.py --serve   start the server only
+  python3 lamplight.py              start the server and open the reader window
+  python3 lamplight.py --serve      start the server only
+  python3 lamplight.py --install    add Lamplight to your desktop's app launcher
+  python3 lamplight.py --uninstall  remove it from the app launcher
 """
 import html
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -23,6 +26,7 @@ from books import parse_refs  # noqa: E402
 ROOT = Path(__file__).resolve().parent
 DB_PATH = ROOT / "data" / "bible.db"
 PAGE = ROOT / "static" / "index.html"
+ICON = ROOT / "static" / "icon.svg"
 HOST, PORT = "127.0.0.1", 8737
 URL = f"http://{HOST}:{PORT}/"
 
@@ -145,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path == "/":
                 return self.send(PAGE.read_bytes(), "text/html; charset=utf-8")
+            if u.path == "/icon.svg":
+                return self.send(ICON.read_bytes(), "image/svg+xml")
             if u.path == "/api/meta":
                 return self.send(META)
             mod = p.get("mod", META["modules"][0]["id"])
@@ -175,17 +181,67 @@ def already_running():
         return False
 
 
-def open_window():
-    for exe in ("microsoft-edge", "google-chrome", "chromium", "chromium-browser", "brave-browser"):
+# Chromium-based browsers in --app mode, with the prefix of the window id they report.
+# The window id is "<prefix>-<host>__-<profile>" (Wayland app_id / X11 WM_CLASS); the launcher's
+# StartupWMClass must match it for the desktop to show Lamplight's icon on the running window.
+BROWSERS = [("microsoft-edge", "msedge"), ("google-chrome", "chrome"), ("chromium", "chromium"),
+            ("chromium-browser", "chromium-browser"), ("brave-browser", "brave")]
+
+
+def find_browser():
+    for exe, prefix in BROWSERS:
         if shutil.which(exe):
-            subprocess.Popen([exe, f"--app={URL}", "--class=ScriptureReader"],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            return
-    subprocess.Popen(["xdg-open", URL], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return exe, prefix
+    return None, None
+
+
+def open_window():
+    exe, _ = find_browser()
+    cmd = [exe, f"--app={URL}"] if exe else ["xdg-open", URL]
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+DATA_HOME = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+DESKTOP_FILE = DATA_HOME / "applications" / "lamplight.desktop"
+ICON_FILE = DATA_HOME / "icons" / "hicolor" / "scalable" / "apps" / "lamplight.svg"
+
+
+def install():
+    _, prefix = find_browser()
+    wm_class = f"{prefix}-{HOST}__-Default" if prefix else "lamplight"
+    ICON_FILE.parent.mkdir(parents=True, exist_ok=True)
+    ICON_FILE.write_bytes(ICON.read_bytes())
+    DESKTOP_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DESKTOP_FILE.write_text(f"""[Desktop Entry]
+Type=Application
+Name=Lamplight
+GenericName=Bible Reader
+Comment=Read and search the Bible; copy passages to your notes
+Keywords=Bible;Scripture;NASB;Verse;Study;Devotional;
+Exec={sys.executable} {ROOT / "lamplight.py"}
+Icon=lamplight
+Terminal=false
+Categories=Education;Literature;
+StartupWMClass={wm_class}
+""", encoding="utf-8")
+    print(f"installed {DESKTOP_FILE}\n          {ICON_FILE}")
+    if not prefix:
+        print("note: no Chromium-based browser found; Lamplight will open in your default browser")
+
+
+def uninstall():
+    for f in (DESKTOP_FILE, ICON_FILE):
+        if f.exists():
+            f.unlink()
+            print(f"removed {f}")
 
 
 def main():
     global META, CHAPTER_COUNTS
+    if "--install" in sys.argv:
+        return install()
+    if "--uninstall" in sys.argv:
+        return uninstall()
     serve_only = "--serve" in sys.argv
     if already_running():
         if not serve_only:
@@ -198,7 +254,7 @@ def main():
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     if not serve_only:
         threading.Timer(0.2, open_window).start()
-    print(f"Scripture reader at {URL}  (Ctrl+C to stop)")
+    print(f"Lamplight at {URL}  (Ctrl+C to stop)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -20,7 +20,7 @@ DEST = Path(__file__).resolve().parent / "data" / "sword"
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "scripture-reader"})
+    req = urllib.request.Request(url, headers={"User-Agent": "lamplight"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 

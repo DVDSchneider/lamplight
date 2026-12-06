@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scripture</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23355c7d'/><path d='M9 7h14v18H9z' fill='none' stroke='white' stroke-width='2'/><path d='M16 10v12M12 14h8' stroke='white' stroke-width='2'/></svg>">
+<title>Lamplight</title>
+<link rel="icon" href="/icon.svg">
 <style>
 :root {
   --bg: #fbfaf7; --fg: #22201c; --muted: #77716a; --line: #e6e1d8; --panel: #ffffff;
@@ -397,7 +397,7 @@ async function showChapter(b, c, target) {
     <div class="chap-nav">${navLink(prev, prev ? `‹ ${esc(S.books[prev[0]].name)} ${prev[1]}` : "")}${navLink(next, next ? `${esc(S.books[next[0]].name)} ${next[1]} ›` : "")}</div>
     ${copyright()}`;
   $("#loc").textContent = `${book.name} ${c}`;
-  document.title = `${book.name} ${c} · Scripture`;
+  document.title = `${book.name} ${c} · Lamplight`;
   if (target) {
     const [v1, v2] = target;
     S.sel.clear();
@@ -428,7 +428,7 @@ function showSearch(res, scope) {
         <div class="t">${v.hl}</div>
       </div>`).join("") : res.error ? "" : `<div class="empty">No verses found. Try fewer words, or end a word with * to match its forms (redeem*).</div>`}`;
   $("#main").scrollTop = 0;
-  document.title = `“${res.query}” · Scripture`;
+  document.title = `“${res.query}” · Lamplight`;
   updateSelUI();
 }
 

@@ -1,46 +1,67 @@
-# Scripture
+# Lamplight
 
-A fast local reader for the NASB (2020 and 1995). It lets you search, read, and copy passages as Markdown for Joplin.
-It uses only the Python standard library and SQLite, with no internet access after setup.
+A lightweight Bible reader for Linux: fast search, clean reading, and one-key copying of passages as
+Markdown for your notes (Joplin, Obsidian, or anything else that takes Markdown).
 
-## Setup
+![Lamplight showing Psalm 23 with verses 1-3 selected](docs/screenshot.png)
 
-Requires Python 3.9+ with SQLite FTS5 (standard on current Linux distributions). No other packages are needed.
+<sub>Scripture quotations taken from the (NASB®) New American Standard Bible®, Copyright © 1960, 1971,
+1977, 1995, 2020 by The Lockman Foundation. Used by permission. All rights reserved. lockman.org</sub>
 
-    python3 fetch_modules.py   # downloads NASB 2020 + 1995 from the Lockman Foundation's SWORD repository
-    python3 build_db.py        # builds data/bible.db (about 7 seconds)
+It reads standard SWORD Bible modules (the format BibleTime and Xiphos use) and comes set up for the
+NASB 2020 and NASB 1995. It uses only the Python standard library and SQLite, with nothing else to
+install and no internet access after setup.
 
-The Bible text is downloaded to your machine and is not part of this repository.
+## Install
+
+Requires Python 3.9+ (standard on current Linux distributions) and, for the app-style window, a
+Chromium-based browser such as Edge, Chrome, Chromium, or Brave. Without one it opens in your default
+browser.
+
+    git clone https://github.com/DVDSchneider/lamplight.git
+    cd lamplight
+    python3 fetch_modules.py      # download NASB 2020 + 1995 from the Lockman Foundation's SWORD repository
+    python3 build_db.py           # build the search database (about 7 seconds)
+    python3 lamplight.py --install
+
+`--install` adds Lamplight to your app launcher with its icon. Search for "Lamplight" or "Bible".
+`python3 lamplight.py --uninstall` removes it again.
 
 ## Run
 
-    python3 scripture.py          # starts the server and opens a reader window (Edge app mode)
-    python3 scripture.py --serve  # server only; open http://127.0.0.1:8737
+Open Lamplight from your app launcher, or:
 
-The "Scripture" entry in your app launcher does the same thing (`~/.local/share/applications/scripture-reader.desktop`).
-Launching again while the server is running just opens another window.
+    python3 lamplight.py          # start the server and open the reader window
+    python3 lamplight.py --serve  # server only; then browse to http://127.0.0.1:8737
+
+The server keeps running in the background after you close the window, so the next launch opens instantly.
 
 ## Use
 
-- Type in the search box: a reference (`John 3:16-18`, `rom 8`, `1 cor 13:4-7; 1 John 4:8`) jumps to the passage.
-  Anything else searches the text: words are ANDed, `"quotes"` match a phrase, and `redeem*` matches word forms.
-- Click verses to select them. Shift+click selects a range and Ctrl+click adds one verse. Then press **C** (or Ctrl+C) to copy Markdown, or **R** to copy only the reference.
-- Click a small letter marker to see its cross-references with their text. Click a number marker to see its footnote.
-- Use ⚙ to choose the copy format (quote with the reference on top or below, inline, or plain), verse numbers, italics for supplied words, red letters, layout, and theme.
-- Keys: `/` search, `G` book picker, `←/→` chapters, `Esc` clear, `Alt+←` back.
+- **Go to a passage:** type a reference in the search box: `John 3:16-18`, `rom 8`, `1 cor 13:4-7; 1 John 4:8`.
+- **Search:** anything else searches the text. Every word must appear in the verse. `"quotes"` match an
+  exact phrase, and `redeem*` matches word forms. You can limit a search to the OT, the NT, or the current book.
+- **Copy:** click verses to select them (Shift+click for a range, Ctrl+click to add one). Press **C** or
+  Ctrl+C to copy Markdown, or **R** to copy only the reference:
 
-## Data
+      > **Ps 23:1-3 (NASB)**
+      >
+      > ¹ The LORD is my shepherd, I will not be in need. ² He lets me lie down in green pastures; ...
 
-`data/sword/` holds the NASB modules from the Lockman Foundation's official SWORD repository
-(crosswire.org/ftpmirror/pub/sword/lockmanraw). These are the same files BibleTime installs.
-`build_db.py` converts every zText module in `data/sword/mods.d` into `data/bible.db`.
-To add another translation, put its conf and module files in that folder and rerun `build_db.py`.
+- **Notes:** click a letter marker to see its cross-references with their text, or a number marker for its footnote.
+- **Settings (⚙):** copy style, verse numbers, italics for supplied words, red letters, layout, text size, theme.
+- **Keys:** `/` search, `G` book picker, `←/→` chapters, `Esc` clear, `Alt+←` back.
 
-The NASB text is © The Lockman Foundation and distributed for use in SWORD software. `data/` is
-git-ignored: don't commit or publish the downloaded modules or the database. Lockman's quotation
-guidelines are at lockman.org.
+## Bible texts
+
+`fetch_modules.py --list` shows what the Lockman repository offers (NASB 2020, NASB 1995, LBLA, NBLA).
+`build_db.py` imports every zText module in `data/sword/mods.d`, so other SWORD Bibles that use KJV
+versification can be added by dropping their files there and rerunning it.
+
+The texts are downloaded to your machine under their publishers' terms and are never part of this
+repository. `data/` is git-ignored: don't commit or publish the downloaded modules or the database.
 
 ## License
 
-The code is MIT licensed (see LICENSE). The license covers only the code in this repository. Bible texts
-downloaded by `fetch_modules.py` remain under their publishers' copyright and terms.
+The code is MIT licensed (see LICENSE). The license covers only the code in this repository, not the
+Bible texts, which remain under their publishers' copyright.
