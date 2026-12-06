@@ -67,6 +67,19 @@ The server keeps running in the background after you close the window, so the ne
 - **Settings (⚙):** copy style, verse numbers, italics for supplied words, red letters, layout, text size, theme.
 - **Keys:** `/` search, `G` book picker, `←/→` chapters, `Esc` clear, `Alt+←` back.
 
+## Memory use
+
+Lamplight's own server is small: about 20-30 MB, steady over long sessions. The reader window is a
+browser window (Edge, Chrome, Chromium, or Brave in app mode), and that's where most of the memory goes:
+
+- If your browser is already running, the Lamplight window adds roughly what one more tab costs.
+- If Lamplight is the only thing using that browser, starting it launches the whole browser, which
+  typically uses 350-400 MB by itself (more with extensions, and more over a long session).
+
+On a machine with 4 GB of RAM or less, that can be noticeable. You can close the window whenever
+you're done: the server stays running and the next launch reopens quickly. Or use
+`python3 lamplight.py --serve` and open http://127.0.0.1:8737 as a tab in the browser you already have open.
+
 ## Bible texts
 
 `fetch_modules.py --list` shows what the Lockman repository offers (NASB 2020, NASB 1995, LBLA, NBLA).
