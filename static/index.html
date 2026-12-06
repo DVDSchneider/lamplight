@@ -12,10 +12,13 @@
   --fs: 19px; --measure: 40em;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", "Gentium Plus", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  color-scheme: light;   /* tells the browser how to draw its own scrollbars and form controls */
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
 }
 :root[data-theme="dark"] {
   --bg: #1b1c1e; --fg: #e4e0d8; --muted: #8f8a82; --line: #34353a; --panel: #242528;
   --accent: #8db4d6; --sel: #4a4128; --sel-line: #8d7a3c; --mark: #6b5a1e; --red: #e07a6f;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
