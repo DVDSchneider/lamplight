@@ -1,6 +1,6 @@
 # Lamplight
 
-A lightweight Bible reader for Linux: fast search, clean reading, and one-key copying of passages as
+A lightweight Bible reader for Linux (and, untested, Windows): fast search, clean reading, and one-key copying of passages as
 Markdown for your notes (Joplin, Obsidian, or anything else that takes Markdown).
 
 ![Lamplight showing Psalm 23 with verses 1-3 selected](docs/screenshot.png)
@@ -14,9 +14,10 @@ install and no internet access after setup.
 
 ## Install
 
-Requires Python 3.9+ (standard on current Linux distributions) and, for the app-style window, a
-Chromium-based browser such as Edge, Chrome, Chromium, or Brave. Without one it opens in your default
-browser.
+### Linux
+
+Requires Python 3.9+ (standard on current distributions) and, for the app-style window, a Chromium-based
+browser such as Edge, Chrome, Chromium, or Brave. Without one it opens in your default browser.
 
     git clone https://github.com/DVDSchneider/lamplight.git
     cd lamplight
@@ -26,6 +27,20 @@ browser.
 
 `--install` adds Lamplight to your app launcher with its icon. Search for "Lamplight" or "Bible".
 `python3 lamplight.py --uninstall` removes it again.
+
+### Windows 10/11 (untested)
+
+> The Windows installer is new and hasn't been tested on a real Windows machine yet. Reports welcome.
+
+1. Install Python 3.9 or newer from [python.org](https://www.python.org/downloads/), or run
+   `winget install Python.Python.3.13`.
+2. Download this repository (Code → Download ZIP, then extract it, or `git clone`) and put the folder
+   somewhere permanent. The shortcut points to it.
+3. Double-click `install.bat`. It downloads the Bible texts, builds the database, adds Lamplight to the
+   Start menu, and opens it. It runs in Edge's app mode, which every copy of Windows includes.
+
+To remove it, run `install.bat -Uninstall` from a terminal, then delete the folder. Add `-Desktop` to
+also get a desktop shortcut. If the window doesn't open, `data\lamplight.log` records any errors.
 
 ## Run
 

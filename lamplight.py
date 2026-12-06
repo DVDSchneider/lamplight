@@ -5,6 +5,8 @@
   python3 lamplight.py --serve      start the server only
   python3 lamplight.py --install    add Lamplight to your desktop's app launcher
   python3 lamplight.py --uninstall  remove it from the app launcher
+
+On Windows, run install.bat instead of --install (it creates a Start menu shortcut).
 """
 import html
 import json
@@ -16,6 +18,7 @@ import subprocess
 import sys
 import threading
 import urllib.request
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -29,13 +32,15 @@ PAGE = ROOT / "static" / "index.html"
 ICON = ROOT / "static" / "icon.svg"
 HOST, PORT = "127.0.0.1", 8737
 URL = f"http://{HOST}:{PORT}/"
+WINDOWS = sys.platform == "win32"   # every Windows-specific branch below checks this
 
 _local = threading.local()
 
 
 def db():
     if not hasattr(_local, "db"):
-        conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, check_same_thread=False)
+        uri = DB_PATH.as_uri() if WINDOWS else f"file:{DB_PATH}"  # file:///C:/... form on Windows
+        conn = sqlite3.connect(f"{uri}?mode=ro", uri=True, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         _local.db = conn
     return _local.db
@@ -188,7 +193,25 @@ BROWSERS = [("microsoft-edge", "msedge"), ("google-chrome", "chrome"), ("chromiu
             ("chromium-browser", "chromium-browser"), ("brave-browser", "brave")]
 
 
+# Windows browsers are rarely on PATH: look in their standard install folders.
+WINDOWS_BROWSERS = [r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe",
+                    r"BraveSoftware\Brave-Browser\Application\brave.exe"]
+
+
+def find_windows_browser():
+    bases = [os.environ.get(v) for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
+    for rel in WINDOWS_BROWSERS:
+        for base in filter(None, bases):
+            exe = Path(base) / rel
+            if exe.is_file():
+                return str(exe), None
+    exe = shutil.which("msedge")
+    return (exe, None) if exe else (None, None)
+
+
 def find_browser():
+    if WINDOWS:
+        return find_windows_browser()
     for exe, prefix in BROWSERS:
         if shutil.which(exe):
             return exe, prefix
@@ -197,6 +220,9 @@ def find_browser():
 
 def open_window():
     exe, _ = find_browser()
+    if WINDOWS and not exe:
+        webbrowser.open(URL)
+        return
     cmd = [exe, f"--app={URL}"] if exe else ["xdg-open", URL]
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
@@ -238,6 +264,12 @@ def uninstall():
 
 def main():
     global META, CHAPTER_COUNTS
+    if WINDOWS and (sys.stdout is None or sys.stderr is None):
+        # pythonw (used by the Start menu shortcut) has no console: keep messages in a log instead
+        log = open(ROOT / "data" / "lamplight.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout, sys.stderr = sys.stdout or log, sys.stderr or log
+    if WINDOWS and ("--install" in sys.argv or "--uninstall" in sys.argv):
+        sys.exit("On Windows, run install.bat (or install.bat -Uninstall) instead.")
     if "--install" in sys.argv:
         return install()
     if "--uninstall" in sys.argv:
