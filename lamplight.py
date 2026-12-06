@@ -34,16 +34,20 @@ HOST, PORT = "127.0.0.1", 8737
 URL = f"http://{HOST}:{PORT}/"
 WINDOWS = sys.platform == "win32"   # every Windows-specific branch below checks this
 
-_local = threading.local()
+# One shared read-only connection, used by one request at a time. The server starts a thread per
+# request; a connection per thread meant reopening the database and a fresh page cache every request,
+# and the allocator kept that memory after each thread ended.
+_db = None
+DB_LOCK = threading.Lock()
 
 
 def db():
-    if not hasattr(_local, "db"):
+    global _db
+    if _db is None:
         uri = DB_PATH.as_uri() if WINDOWS else f"file:{DB_PATH}"  # file:///C:/... form on Windows
-        conn = sqlite3.connect(f"{uri}?mode=ro", uri=True, check_same_thread=False)
-        conn.row_factory = sqlite3.Row
-        _local.db = conn
-    return _local.db
+        _db = sqlite3.connect(f"{uri}?mode=ro", uri=True, check_same_thread=False)
+        _db.row_factory = sqlite3.Row
+    return _db
 
 
 def load_meta():
@@ -149,6 +153,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        with DB_LOCK:
+            self.handle_get()
+
+    def handle_get(self):
         u = urlparse(self.path)
         p = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:

@@ -376,8 +376,12 @@ function remember(list) { for (const v of list) S.verses.set(key(v.b, v.c, v.v),
 
 async function loadChapter(b, c) {
   const ck = `${S.mod}|${b}|${c}`;
-  if (!S.cache.has(ck)) S.cache.set(ck, (await api("/api/chapter", { mod: S.mod, b, c })).verses);
-  return S.cache.get(ck);
+  let verses = S.cache.get(ck);
+  if (verses) S.cache.delete(ck);   // re-insert below so the Map's order tracks recent use
+  else verses = (await api("/api/chapter", { mod: S.mod, b, c })).verses;
+  S.cache.set(ck, verses);
+  if (S.cache.size > 60) S.cache.delete(S.cache.keys().next().value);   // drop the least recently read
+  return verses;
 }
 
 async function showChapter(b, c, target) {
