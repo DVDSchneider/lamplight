@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scripture</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23355c7d'/><path d='M9 7h14v18H9z' fill='none' stroke='white' stroke-width='2'/><path d='M16 10v12M12 14h8' stroke='white' stroke-width='2'/></svg>">
+<style>
+:root {
+  --bg: #fbfaf7; --fg: #22201c; --muted: #77716a; --line: #e6e1d8; --panel: #ffffff;
+  --accent: #355c7d; --sel: #fdf0c2; --sel-line: #e4c766; --mark: #ffe58a; --red: #a3201b;
+  --fs: 19px; --measure: 40em;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", "Gentium Plus", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #1b1c1e; --fg: #e4e0d8; --muted: #8f8a82; --line: #34353a; --panel: #242528;
+  --accent: #8db4d6; --sel: #4a4128; --sel-line: #8d7a3c; --mark: #6b5a1e; --red: #e07a6f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; display: flex; flex-direction: column; }
+button, select, input { font: inherit; color: inherit; }
+button { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.icon { border: none; padding: 5px 8px; font-size: 18px; line-height: 1; color: var(--muted); }
+button.icon:hover { color: var(--fg); }
+kbd { font-family: var(--sans); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); }
+
+/* top bar */
+header { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+#loc { font-weight: 600; font-size: 16px; border: none; padding: 5px 8px; min-width: 9em; text-align: left; }
+#loc::after { content: " ▾"; color: var(--muted); font-weight: 400; }
+#searchwrap { flex: 1; display: flex; max-width: 640px; margin-left: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+#searchwrap:focus-within { border-color: var(--accent); }
+#q { flex: 1; border: none; background: none; padding: 7px 10px; outline: none; min-width: 0; }
+#scope, #mod { border: none; background: none; padding: 0 6px; color: var(--muted); cursor: pointer; }
+#scope { border-left: 1px solid var(--line); }
+#mod { font-weight: 600; color: var(--accent); }
+.spacer { flex: 1; }
+
+/* reading */
+main { flex: 1; overflow-y: auto; scroll-padding-top: 30vh; }
+.page { max-width: var(--measure); margin: 0 auto; padding: 28px 24px 120px; }
+.chap-title { font-family: var(--serif); font-size: calc(var(--fs) * 1.6); font-weight: 400; margin: 6px 0 18px; }
+.chap-title small { font-size: 0.5em; color: var(--muted); margin-left: 8px; letter-spacing: .04em; }
+.text { font-family: var(--serif); font-size: var(--fs); line-height: 1.7; }
+.text .h { font-family: var(--sans); font-size: 0.78em; font-weight: 600; color: var(--muted); margin: 1.4em 0 .4em; letter-spacing: .02em; }
+.text .h-psalm, .text .h-acrostic { font-family: var(--serif); font-weight: 400; font-style: italic; font-size: 0.92em; margin-top: .2em; }
+.text .h-scope { text-transform: uppercase; letter-spacing: .1em; }
+.text .h-inline { display: block; }
+.v { cursor: pointer; border-radius: 3px; transition: background .12s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.v:hover { background: color-mix(in srgb, var(--sel) 45%, transparent); }
+.v.sel { background: var(--sel); box-shadow: 0 2px 0 var(--sel-line); }
+.v.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { from { background: var(--mark); } }
+.vn { font-family: var(--sans); font-size: .58em; font-weight: 600; color: var(--muted); margin: 0 .25em 0 .1em; vertical-align: .45em; user-select: none; }
+.v.sel .vn { color: var(--fg); }
+.dn { font-variant: small-caps; }
+.redletter .j { color: var(--red); }
+sup.fn, sup.xr { font-family: var(--sans); font-size: .55em; color: var(--accent); cursor: pointer; padding: 0 1px; user-select: none; vertical-align: .55em; line-height: 0; }
+sup.xr { font-style: italic; }
+.hide-xr sup.xr, .hide-fn sup.fn { display: none; }
+.pbr { display: block; height: .55em; }
+.br { display: block; }
+.ind { display: inline-block; width: 1.4em; }
+.vpl .pbr, .vpl .br, .vpl .ind { display: none; }
+.vpl .v { display: block; margin-bottom: .35em; }
+.vpl .v .h-inline { display: inline; }
+.chap-nav { display: flex; justify-content: space-between; margin-top: 40px; font-family: var(--sans); }
+.chap-nav a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.copyright { margin-top: 28px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* search results */
+.res-head { color: var(--muted); margin-bottom: 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.res-head b { color: var(--fg); }
+.res { padding: 10px 12px; margin: 0 -12px; border-radius: 6px; cursor: pointer; border-left: 3px solid transparent; }
+.res:hover { background: color-mix(in srgb, var(--sel) 40%, transparent); }
+.res.sel { background: var(--sel); border-left-color: var(--sel-line); }
+.res .ref { font-weight: 600; font-size: 13px; color: var(--accent); text-decoration: none; }
+.res .ref:hover { text-decoration: underline; }
+.res .t { font-family: var(--serif); font-size: calc(var(--fs) * .92); line-height: 1.55; margin-top: 2px; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+.passage { margin-bottom: 36px; }
+.passage h2 { font-family: var(--serif); font-weight: 400; font-size: calc(var(--fs) * 1.15); margin: 0 0 8px; }
+.passage h2 a { color: inherit; text-decoration: none; cursor: pointer; }
+.passage h2 a:hover { color: var(--accent); }
+.empty { color: var(--muted); padding: 40px 0; text-align: center; }
+
+/* selection bar */
+#selbar { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 150%); opacity: 0; transition: .18s; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.14); padding: 8px 8px 8px 16px; display: flex; gap: 8px; align-items: center; max-width: calc(100vw - 24px); }
+#selbar.on { transform: translate(-50%, 0); opacity: 1; }
+#selref { font-weight: 600; margin-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+#selbar .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+#selbar .primary kbd { color: inherit; border-color: color-mix(in srgb, var(--bg) 50%, transparent); }
+#toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
+#toast.on { opacity: 1; }
+
+/* popovers & dialogs */
+#pop { position: fixed; z-index: 20; max-width: 420px; max-height: 50vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.16); padding: 12px 14px; font-family: var(--serif); font-size: 15px; line-height: 1.5; display: none; }
+#pop.on { display: block; }
+#pop .xref { margin-bottom: 8px; }
+#pop .xref a { font-family: var(--sans); font-weight: 600; font-size: 12px; color: var(--accent); cursor: pointer; text-decoration: none; margin-right: 6px; }
+#pop .xref a:hover { text-decoration: underline; }
+#picker { position: fixed; inset: 56px 0 0 0; z-index: 15; background: var(--bg); overflow-y: auto; display: none; padding: 20px; }
+#picker.on { display: block; }
+#picker .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 900px; margin: 0 auto; }
+#picker h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+#picker .books { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 2px; }
+#picker .books button, #picker .chaps button { border: none; text-align: left; padding: 6px 8px; border-radius: 5px; }
+#picker .books button:hover, #picker .chaps button:hover { background: var(--sel); }
+#picker .books button.cur { font-weight: 700; color: var(--accent); }
+#picker .chaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; max-width: 900px; margin: 0 auto; }
+#picker .chaps button { text-align: center; border: 1px solid var(--line); }
+#picker .chap-head { max-width: 900px; margin: 0 auto 14px; display: flex; align-items: center; gap: 12px; font-size: 20px; font-family: var(--serif); }
+dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; width: min(520px, 92vw); }
+dialog::backdrop { background: rgba(0,0,0,.3); }
+dialog h2 { margin: 0 0 14px; font-size: 17px; }
+dialog h3 { margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+dialog label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+dialog select { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+dialog pre { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; white-space: pre-wrap; font-size: 12.5px; max-height: 160px; overflow: auto; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon" id="prev" title="Previous chapter (←)">‹</button>
+  <button id="loc" title="Choose book and chapter (G)">…</button>
+  <button class="icon" id="next" title="Next chapter (→)">›</button>
+  <div id="searchwrap">
+    <input id="q" placeholder="Search, or go to a reference (John 3:16, Rom 8)" autocomplete="off" spellcheck="false">
+    <select id="scope" title="Search scope">
+      <option value="all">All</option><option value="ot">OT</option><option value="nt">NT</option><option value="book">This book</option>
+    </select>
+    <select id="mod" title="Translation"></select>
+  </div>
+  <div class="spacer"></div>
+  <button class="icon" id="settingsbtn" title="Settings and shortcuts">⚙</button>
+</header>
+<main id="main"><div class="page" id="page"></div></main>
+<div id="picker"></div>
+<div id="pop"></div>
+<div id="toast"></div>
+<div id="selbar">
+  <span id="selref"></span>
+  <button class="primary" id="copybtn">Copy <kbd>C</kbd></button>
+  <button id="copyrefbtn">Reference <kbd>R</kbd></button>
+  <button class="icon" id="clearbtn" title="Clear selection (Esc)">✕</button>
+</div>
+<dialog id="settings">
+  <h2>Settings</h2>
+  <h3>Copy format (for Joplin)</h3>
+  <label>Style <select id="s-style">
+    <option value="quote-head">Block quote, reference on top</option>
+    <option value="quote-foot">Block quote, reference below</option>
+    <option value="inline">Inline: text (reference)</option>
+    <option value="plain">Plain text, no Markdown</option>
+  </select></label>
+  <label>Verse numbers <select id="s-nums">
+    <option value="auto">When more than one verse</option><option value="on">Always</option><option value="off">Never</option>
+  </select></label>
+  <label><input type="checkbox" id="s-ver"> Include translation (NASB)</label>
+  <label><input type="checkbox" id="s-ital"> Italicize words supplied by translators</label>
+  <label><input type="checkbox" id="s-bold"> Bold the reference</label>
+  <pre id="s-preview"></pre>
+  <h3>Reading</h3>
+  <label>Layout <select id="s-layout"><option value="para">Paragraphs</option><option value="vpl">One verse per line</option></select></label>
+  <label>Text size <select id="s-fs"></select></label>
+  <label>Theme <select id="s-theme"><option value="auto">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label><input type="checkbox" id="s-red"> Words of Christ in red</label>
+  <label><input type="checkbox" id="s-fn"> Show footnote markers</label>
+  <label><input type="checkbox" id="s-xr"> Show cross-reference markers</label>
+  <h3>Keyboard</h3>
+  <div class="keys">
+    <kbd>/</kbd><span>Search or type a reference</span>
+    <kbd>G</kbd><span>Choose book and chapter</span>
+    <kbd>← →</kbd><span>Previous / next chapter</span>
+    <kbd>Click</kbd><span>Select a verse; Shift+click selects a range, Ctrl+click adds one</span>
+    <kbd>C</kbd><span>Copy selection as Markdown (Ctrl+C works too)</span>
+    <kbd>R</kbd><span>Copy reference only</span>
+    <kbd>Esc</kbd><span>Clear selection / close</span>
+    <kbd>Alt+←</kbd><span>Back</span>
+  </div>
+  <div style="text-align:right;margin-top:18px"><button id="s-close">Done</button></div>
+</dialog>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const DEFAULTS = { style: "quote-head", nums: "auto", ver: true, ital: false, bold: true,
+  layout: "para", fs: 19, theme: "auto", red: true, fn: true, xr: true };
+const S = {
+  meta: null, books: {}, byOsis: {}, mod: localStorage.mod || null,
+  settings: { ...DEFAULTS, ...JSON.parse(localStorage.settings || "{}") },
+  view: null, book: 1, ch: 1,
+  verses: new Map(),   // key -> verse data for everything currently rendered
+  sel: new Map(),      // key -> verse data
+  anchor: null,
+  cache: new Map(),
+};
+const key = (b, c, v) => `${b}.${c}.${v}`;
+const cmp = (a, b) => a.b - b.b || a.c - b.c || a.v - b.v;
+
+async function api(path, params) {
+  const u = new URL(path, location.origin);
+  for (const [k, v] of Object.entries(params || {})) u.searchParams.set(k, v);
+  const r = await fetch(u);
+  return r.json();
+}
+
+/* ---------- references ---------- */
+function lastVerse(b, c) { return S.books[b].vc[c - 1]; }
+function isNext(a, b) {
+  if (a.b !== b.b) return false;
+  if (a.c === b.c) return b.v === a.v + 1;
+  return b.c === a.c + 1 && b.v === 1 && a.v === lastVerse(a.b, a.c);
+}
+// split sorted verses into runs of consecutive verses
+function runs(list) {
+  const out = [];
+  for (const v of list) {
+    const last = out[out.length - 1];
+    if (last && isNext(last[last.length - 1], v)) last.push(v); else out.push([v]);
+  }
+  return out;
+}
+// group runs into blocks: a run joins the previous block when same book and it starts in the chapter the block ended
+function blocks(list) {
+  const out = [];
+  for (const r of runs(list)) {
+    const last = out[out.length - 1];
+    const end = last && last[last.length - 1].at(-1);
+    if (last && end.b === r[0].b && end.c === r[0].c) last.push(r); else out.push([r]);
+  }
+  return out;
+}
+function runRef(r, prevCh) {
+  const a = r[0], z = r[r.length - 1];
+  if (a.v === 1 && z.v === lastVerse(z.b, z.c) && prevCh == null)
+    return a.c === z.c ? `${a.c}` : `${a.c}-${z.c}`;           // whole chapter(s)
+  const one = S.books[a.b].chapters === 1;   // Jude 3, not Jude 1:3
+  const start = prevCh === a.c || one ? `${a.v}` : `${a.c}:${a.v}`;
+  if (r.length === 1) return start;
+  return a.c === z.c ? `${start}-${z.v}` : `${start}-${z.c}:${z.v}`;
+}
+function blockRef(block) {
+  const b = block[0][0].b;
+  let s = S.books[b].short + " ", prevCh = null;
+  block.forEach((r, i) => {
+    const part = runRef(r, prevCh);
+    s += (i ? (prevCh === r[0].c ? ", " : "; ") : "") + part;
+    prevCh = r[r.length - 1].c;
+  });
+  return s;
+}
+function refOf(list) {
+  const bs = blocks(list);
+  return bs.map(blockRef).join("; ");
+}
+function osisToRef(o) {
+  const [a, z] = o.split("-");
+  const [ab, ac, av] = a.split(".");
+  const book = S.byOsis[ab];
+  if (!book) return o;
+  let s = `${book.short} ${ac}${av ? ":" + av : ""}`;
+  if (z) {
+    const [, zc, zv] = z.split(".");
+    s += zc === ac && zv ? `-${zv}` : `-${zc}${zv ? ":" + zv : ""}`;
+  }
+  return s;
+}
+
+/* ---------- copy formatting ---------- */
+const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const sup = n => String(n).split("").map(d => SUP[d]).join("");
+function verseText(v) { return (S.settings.ital ? v.md : v.text).trim(); }
+function blockText(block, nums, plainMd) {
+  const parts = [];
+  block.forEach((r, ri) => {
+    if (ri) parts.push("…");
+    r.forEach((v, i) => {
+      let t = verseText(v);
+      if (nums) {
+        const label = (v.v === 1 && (i || ri)) ? `${v.c}:${v.v}` : v.v;
+        t = (v.v === 1 && (i || ri) ? `[${label}] ` : sup(label) + " ") + t;
+      }
+      parts.push(t);
+    });
+  });
+  return parts.join(" ");
+}
+function formatCopy(list) {
+  const st = S.settings, label = S.meta.modules.find(m => m.id === S.mod).label;
+  const out = blocks(list).map(block => {
+    const count = block.reduce((n, r) => n + r.length, 0);
+    const nums = st.nums === "on" || (st.nums === "auto" && count > 1);
+    let ref = blockRef(block);
+    const text = blockText(block, nums);
+    const refFull = st.ver ? `${ref} (${label})` : ref;
+    const refMd = st.bold ? `**${refFull}**` : refFull;
+    switch (st.style) {
+      case "quote-head": return `> ${refMd}\n>\n> ${text}`;
+      case "quote-foot": return `> ${text}\n>\n> — ${refMd}`;
+      case "inline": return `${text} (${st.bold ? "**" + (st.ver ? `${ref} ${label}` : ref) + "**" : (st.ver ? `${ref} ${label}` : ref)})`;
+      default: return `${refFull}\n${text.replace(/\*/g, "")}`;
+    }
+  });
+  return out.join("\n\n") + "\n";
+}
+function refCopy(list) {
+  const label = S.meta.modules.find(m => m.id === S.mod).label;
+  return refOf(list) + (S.settings.ver ? ` (${label})` : "");
+}
+async function toClipboard(text, msg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.append(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  toast(msg);
+}
+let toastT;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1300);
+}
+function selected() { return [...S.sel.values()].sort(cmp); }
+function copySel() { const l = selected(); if (l.length) toClipboard(formatCopy(l), `Copied ${refOf(l)}`); }
+function copyRef() { const l = selected(); if (l.length) toClipboard(refCopy(l), `Copied reference ${refOf(l)}`); }
+
+/* ---------- selection ---------- */
+function updateSelUI() {
+  for (const el of $$("[data-k]")) el.classList.toggle("sel", S.sel.has(el.dataset.k));
+  const l = selected();
+  $("#selbar").classList.toggle("on", l.length > 0);
+  if (l.length) $("#selref").textContent = refOf(l) + (l.length > 1 ? `  ·  ${l.length} verses` : "");
+}
+function clearSel() { S.sel.clear(); S.anchor = null; updateSelUI(); }
+function clickVerse(k, e) {
+  const order = [...S.verses.keys()];
+  if (e.shiftKey && S.anchor && S.verses.has(S.anchor)) {
+    const [i, j] = [order.indexOf(S.anchor), order.indexOf(k)].sort((a, b) => a - b);
+    if (!e.ctrlKey && !e.metaKey) S.sel.clear();
+    for (const kk of order.slice(i, j + 1)) S.sel.set(kk, S.verses.get(kk));
+  } else if (e.ctrlKey || e.metaKey || S.view !== "read") {
+    S.sel.has(k) ? S.sel.delete(k) : S.sel.set(k, S.verses.get(k));
+    S.anchor = k;
+  } else {
+    if (S.sel.size === 1 && S.sel.has(k)) S.sel.clear();
+    else if (S.sel.has(k)) S.sel.delete(k);
+    else S.sel.set(k, S.verses.get(k));
+    S.anchor = k;
+  }
+  updateSelUI();
+}
+
+/* ---------- rendering ---------- */
+function verseHTML(v) {
+  // a poetry verse starts with a line break: put it before the verse number, not after
+  const m = v.html.match(/^(\s*<span class="(?:br|pbr)"><\/span>(?:<span class="ind"><\/span>)?)+/);
+  const lead = m ? m[0] : "", body = v.html.slice(lead.length);
+  return `${v.heading || ""}${lead}<span class="v" data-k="${key(v.b, v.c, v.v)}"><span class="vn">${v.v}</span>${body}</span> `;
+}
+function textClasses() {
+  const s = S.settings;
+  return ["text", s.layout === "vpl" ? "vpl" : "", s.red ? "redletter" : "", s.fn ? "" : "hide-fn", s.xr ? "" : "hide-xr"].join(" ");
+}
+function copyright() {
+  const m = S.meta.modules.find(m => m.id === S.mod);
+  return `<div class="copyright">${esc(m.copyright)}</div>`;
+}
+function remember(list) { for (const v of list) S.verses.set(key(v.b, v.c, v.v), v); }
+
+async function loadChapter(b, c) {
+  const ck = `${S.mod}|${b}|${c}`;
+  if (!S.cache.has(ck)) S.cache.set(ck, (await api("/api/chapter", { mod: S.mod, b, c })).verses);
+  return S.cache.get(ck);
+}
+
+async function showChapter(b, c, target) {
+  const book = S.books[b];
+  c = Math.max(1, Math.min(c, book.chapters));
+  const verses = await loadChapter(b, c);
+  const sameView = S.view === "read" && S.book === b && S.ch === c;
+  S.view = "read"; S.book = b; S.ch = c;
+  localStorage.last = `${book.osis}.${c}`;
+  S.verses = new Map(); remember(verses);
+  const prev = c > 1 ? [b, c - 1] : b > 1 ? [b - 1, S.books[b - 1].chapters] : null;
+  const next = c < book.chapters ? [b, c + 1] : b < 66 ? [b + 1, 1] : null;
+  const navLink = (p, lbl) => p ? `<a data-go="${S.books[p[0]].osis}.${p[1]}">${lbl}</a>` : "<span></span>";
+  $("#page").innerHTML = `
+    <h1 class="chap-title">${esc(book.name)} ${c}<small>${esc(S.meta.modules.find(m => m.id === S.mod).label)}</small></h1>
+    <div class="${textClasses()}">${verses.map(verseHTML).join("")}</div>
+    <div class="chap-nav">${navLink(prev, prev ? `‹ ${esc(S.books[prev[0]].name)} ${prev[1]}` : "")}${navLink(next, next ? `${esc(S.books[next[0]].name)} ${next[1]} ›` : "")}</div>
+    ${copyright()}`;
+  $("#loc").textContent = `${book.name} ${c}`;
+  document.title = `${book.name} ${c} · Scripture`;
+  if (target) {
+    const [v1, v2] = target;
+    S.sel.clear();
+    for (let v = v1; v <= v2; v++) { const k = key(b, c, v); if (S.verses.has(k)) S.sel.set(k, S.verses.get(k)); }
+    S.anchor = key(b, c, v1);
+    const el = $(`[data-k="${key(b, c, v1)}"]`);
+    if (el) el.scrollIntoView({ block: "start" });
+  } else if (!sameView) {
+    $("#main").scrollTop = 0;
+  }
+  updateSelUI();
+}
+
+function showSearch(res, scope) {
+  S.view = "search";
+  S.verses = new Map(); remember(res.results);
+  const label = S.meta.modules.find(m => m.id === S.mod).label;
+  const scopeName = { all: "whole Bible", ot: "Old Testament", nt: "New Testament" }[scope] || S.books[scope]?.name;
+  const shown = res.results.length;
+  $("#page").innerHTML = `
+    <div class="res-head"><span><b>${res.total.toLocaleString()}</b> verse${res.total === 1 ? "" : "s"} for “${esc(res.query)}” in the ${esc(scopeName)} (${esc(label)})</span>
+      ${res.total > shown ? `<span>showing first ${shown}</span>` : ""}
+      ${shown ? `<span style="margin-left:auto">click verses to select, then <kbd>C</kbd> to copy</span>` : ""}</div>
+    ${res.error ? `<div class="empty">Couldn't run that search: ${esc(res.error)}</div>` : ""}
+    ${shown ? res.results.map(v => `
+      <div class="res" data-k="${key(v.b, v.c, v.v)}">
+        <a class="ref" data-go="${S.books[v.b].osis}.${v.c}.${v.v}">${esc(S.books[v.b].short)} ${v.c}:${v.v}</a>
+        <div class="t">${v.hl}</div>
+      </div>`).join("") : res.error ? "" : `<div class="empty">No verses found. Try fewer words, or end a word with * to match its forms (redeem*).</div>`}`;
+  $("#main").scrollTop = 0;
+  document.title = `“${res.query}” · Scripture`;
+  updateSelUI();
+}
+
+function showPassages(passages) {
+  S.view = "passages";
+  S.verses = new Map();
+  S.sel.clear();
+  const html = passages.map(p => {
+    remember(p.verses);
+    for (const v of p.verses) S.sel.set(key(v.b, v.c, v.v), v);
+    if (!p.verses.length) return "";
+    const ref = refOf(p.verses);
+    const first = p.verses[0];
+    return `<div class="passage"><h2><a data-go="${S.books[first.b].osis}.${first.c}.${first.v}">${esc(ref)}</a></h2>
+      <div class="${textClasses()}">${p.verses.map((v, i) =>
+        (i && v.v === 1 ? `<span class="pbr"></span><b class="vn" style="font-size:.8em">${S.books[v.b].short} ${v.c}</b> ` : "") + verseHTML(v)).join("")}</div></div>`;
+  }).join("");
+  $("#page").innerHTML = html + copyright();
+  $("#main").scrollTop = 0;
+  updateSelUI();
+}
+
+/* ---------- routing ---------- */
+function parseHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith("q=")) {
+    const p = new URLSearchParams(location.hash.slice(1));
+    return { q: p.get("q"), scope: p.get("s") || "all" };
+  }
+  const m = h.match(/^([1-3]?[A-Za-z]+)\.(\d+)(?:\.(\d+)(?:-(\d+))?)?$/);
+  if (m && S.byOsis[m[1]]) return { b: S.byOsis[m[1]].num, c: +m[2], v1: m[3] ? +m[3] : null, v2: m[4] ? +m[4] : (m[3] ? +m[3] : null) };
+  return null;
+}
+async function route() {
+  closePop(); closePicker();
+  const r = parseHash();
+  if (!r) { location.replace("#" + (localStorage.last || "John.1")); return; }
+  if (r.q != null) {
+    $("#q").value = r.q;
+    $("#scope").value = /^\d+$/.test(r.scope) ? "book" : r.scope;
+    const res = await api("/api/query", { mod: S.mod, q: r.q, scope: r.scope });
+    if (res.type === "ref") {
+      const ps = res.passages, s = ps[0].span;
+      if (ps.length === 1 && s[1] === s[3]) {   // one chapter: jump there
+        const osis = S.books[s[0]].osis;
+        history.replaceState(null, "", `#${osis}.${s[1]}${s[2] ? `.${s[2]}-${s[4]}` : ""}`);
+        return showChapter(s[0], s[1], s[2] ? [s[2], s[4]] : null);
+      }
+      return showPassages(ps);
+    }
+    return showSearch(res, r.scope);
+  }
+  if (S.view === "search" || S.view === "passages") clearSel();
+  else if (r.b !== S.book || r.c !== S.ch) clearSel();
+  return showChapter(r.b, r.c, r.v1 ? [r.v1, r.v2] : null);
+}
+function go(h) { if (location.hash === "#" + h) route(); else location.hash = h; }
+function runQuery() {
+  const q = $("#q").value.trim();
+  if (!q) return;
+  let scope = $("#scope").value;
+  if (scope === "book") scope = String(S.book);
+  go(`q=${encodeURIComponent(q)}&s=${scope}`);
+  $("#q").blur();
+}
+function stepChapter(d) {
+  let b = S.book, c = S.ch + d;
+  if (c < 1) { if (b === 1) return; b--; c = S.books[b].chapters; }
+  else if (c > S.books[b].chapters) { if (b === 66) return; b++; c = 1; }
+  go(`${S.books[b].osis}.${c}`);
+}
+
+/* ---------- picker ---------- */
+function openPicker(bookNum) {
+  const p = $("#picker");
+  if (bookNum) {
+    const bk = S.books[bookNum];
+    p.innerHTML = `<div class="chap-head"><button class="icon" data-pick-back>‹</button>${esc(bk.name)}</div>
+      <div class="chaps">${Array.from({ length: bk.chapters }, (_, i) => `<button data-go="${bk.osis}.${i + 1}">${i + 1}</button>`).join("")}</div>`;
+  } else {
+    const col = (a, z, t) => `<div><h3>${t}</h3><div class="books">${S.meta.books.slice(a, z).map(b =>
+      `<button data-pick="${b.num}" class="${b.num === S.book ? "cur" : ""}">${esc(b.name)}</button>`).join("")}</div></div>`;
+    p.innerHTML = `<div class="cols">${col(0, 39, "Old Testament")}${col(39, 66, "New Testament")}</div>`;
+  }
+  p.classList.add("on");
+}
+function closePicker() { $("#picker").classList.remove("on"); }
+
+/* ---------- popovers ---------- */
+function closePop() { $("#pop").classList.remove("on"); }
+async function openNote(supEl) {
+  const k = supEl.closest("[data-k]")?.dataset.k;
+  const v = S.verses.get(k);
+  const note = v?.notes[+supEl.dataset.n];
+  if (!note) return;
+  const pop = $("#pop");
+  if (note.t === "fn") pop.innerHTML = note.html;
+  else {
+    const refs = note.refs.map(([o]) => osisToRef(o));
+    pop.innerHTML = refs.map(r => `<div class="xref"><a data-q="${esc(r)}">${esc(r)}</a><span class="xt"></span></div>`).join("");
+    api("/api/query", { mod: S.mod, q: refs.join("; ") }).then(res => {
+      if (res.type !== "ref") return;
+      const spans = $$(".xt", pop);
+      res.passages.forEach((p, i) => { if (spans[i]) spans[i].textContent = p.verses.map(x => x.text).join(" "); });
+    });
+  }
+  const r = supEl.getBoundingClientRect();
+  pop.classList.add("on");
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(r.left - 20, innerWidth - w - 8)) + "px";
+  pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
+}
+
+/* ---------- settings ---------- */
+function applySettings() {
+  const s = S.settings;
+  localStorage.settings = JSON.stringify(s);
+  document.documentElement.style.setProperty("--fs", s.fs + "px");
+  const dark = s.theme === "dark" || (s.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  for (const el of $$(".text")) el.className = textClasses();
+  const sample = [S.verses.values()].flatMap(it => [...it]).slice(0, 2);
+  $("#s-preview").textContent = sample.length ? formatCopy(sample) : "";
+}
+function initSettings() {
+  const s = S.settings;
+  $("#s-fs").innerHTML = [15, 16, 17, 18, 19, 20, 22, 24, 26, 28].map(n => `<option value="${n}">${n}px</option>`).join("");
+  const bind = (id, k, num) => {
+    const el = $(id);
+    if (el.type === "checkbox") el.checked = s[k]; else el.value = s[k];
+    el.addEventListener("change", () => { s[k] = el.type === "checkbox" ? el.checked : num ? +el.value : el.value; applySettings(); });
+  };
+  bind("#s-style", "style"); bind("#s-nums", "nums"); bind("#s-ver", "ver"); bind("#s-ital", "ital"); bind("#s-bold", "bold");
+  bind("#s-layout", "layout"); bind("#s-fs", "fs", true); bind("#s-theme", "theme");
+  bind("#s-red", "red"); bind("#s-fn", "fn"); bind("#s-xr", "xr");
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applySettings);
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("sup.fn, sup.xr")) { e.stopPropagation(); return openNote(t.closest("sup")); }
+  const goEl = t.closest("[data-go]");
+  if (goEl) { e.preventDefault(); return go(goEl.dataset.go); }
+  const qEl = t.closest("[data-q]");
+  if (qEl) { $("#q").value = qEl.dataset.q; return go(`q=${encodeURIComponent(qEl.dataset.q)}&s=all`); }
+  const pick = t.closest("[data-pick]");
+  if (pick) return openPicker(+pick.dataset.pick);
+  if (t.closest("[data-pick-back]")) return openPicker();
+  if (!t.closest("#pop")) closePop();
+  const v = t.closest("#page [data-k]");
+  if (v && !String(getSelection())) clickVerse(v.dataset.k, e);
+});
+$("#loc").onclick = () => $("#picker").classList.contains("on") ? closePicker() : openPicker();
+$("#prev").onclick = () => stepChapter(-1);
+$("#next").onclick = () => stepChapter(1);
+$("#copybtn").onclick = copySel;
+$("#copyrefbtn").onclick = copyRef;
+$("#clearbtn").onclick = clearSel;
+$("#q").addEventListener("keydown", e => {
+  if (e.key === "Enter") runQuery();
+  if (e.key === "Escape") { $("#q").blur(); }
+});
+$("#scope").onchange = () => { if ($("#q").value.trim() && S.view === "search") runQuery(); };
+$("#mod").onchange = async () => {
+  S.mod = $("#mod").value; localStorage.mod = S.mod;
+  const keep = [...S.sel.keys()];
+  S.view = null; await route();
+  if (S.view !== "passages") {
+    for (const k of keep) if (S.verses.has(k)) S.sel.set(k, S.verses.get(k)); else S.sel.delete(k);
+    updateSelUI();
+  }
+};
+$("#settingsbtn").onclick = () => { applySettings(); $("#settings").showModal(); };
+$("#s-close").onclick = () => $("#settings").close();
+document.addEventListener("keydown", e => {
+  const typing = e.target.matches("input, select, textarea") || $("#settings").open;
+  if (e.key === "Escape") {
+    if ($("#pop").classList.contains("on")) return closePop();
+    if ($("#picker").classList.contains("on")) return closePicker();
+    if (S.sel.size) return clearSel();
+    return;
+  }
+  if (typing) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && S.sel.size && !String(getSelection())) { e.preventDefault(); return copySel(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#q").select(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "/") { e.preventDefault(); $("#q").select(); }
+  else if (e.key === "c" || e.key === "C") copySel();
+  else if (e.key === "r" || e.key === "R") copyRef();
+  else if (e.key === "g" || e.key === "G") openPicker();
+  else if (e.key === "ArrowLeft" && S.view === "read") stepChapter(-1);
+  else if (e.key === "ArrowRight" && S.view === "read") stepChapter(1);
+});
+addEventListener("hashchange", route);
+$("#main").addEventListener("scroll", closePop, { passive: true });
+
+(async function init() {
+  S.meta = await api("/api/meta");
+  for (const b of S.meta.books) { S.books[b.num] = b; S.byOsis[b.osis] = b; }
+  if (!S.mod || !S.meta.modules.some(m => m.id === S.mod)) S.mod = S.meta.modules[0].id;
+  $("#mod").innerHTML = S.meta.modules.map(m => `<option value="${m.id}" title="${esc(m.description)}">${esc(m.label)}</option>`).join("");
+  $("#mod").value = S.mod;
+  initSettings(); applySettings();
+  const last = (localStorage.last || "John.1").split(".");
+  if (S.byOsis[last[0]]) { S.book = S.byOsis[last[0]].num; S.ch = +last[1] || 1; $("#loc").textContent = `${S.books[S.book].name} ${S.ch}`; }
+  route();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Bible text is copyrighted by its publishers: never commit it.
+data/
+*.db
+*.tmp
+__pycache__/
