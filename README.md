@@ -1,6 +1,6 @@
 # Lamplight
 
-A lightweight Bible reader for Linux (and, untested, Windows): fast search, clean reading, and one-key copying of passages as
+A lightweight Bible reader for Linux and Windows: fast search, clean reading, and one-key copying of passages as
 Markdown for your notes (Joplin, Obsidian, or anything else that takes Markdown).
 
 ![Lamplight showing Psalm 23 with verses 1-3 selected](docs/screenshot.png)
@@ -28,9 +28,9 @@ browser such as Edge, Chrome, Chromium, or Brave. Without one it opens in your d
 `--install` adds Lamplight to your app launcher with its icon. Search for "Lamplight" or "Bible".
 `python3 lamplight.py --uninstall` removes it again.
 
-### Windows 10/11 (untested)
+### Windows 10/11
 
-> The Windows installer is new and hasn't been tested on a real Windows machine yet. Reports welcome.
+Tested on Windows with Python 3.13 from python.org; the installer runs without modification.
 
 1. Install Python 3.9 or newer from [python.org](https://www.python.org/downloads/), or run
    `winget install Python.Python.3.13`.
